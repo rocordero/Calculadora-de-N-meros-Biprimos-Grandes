@@ -88,12 +88,13 @@ Tiempo de cálculo: ${data.tiempo}`;
           btn.disabled = true;
           salida.textContent = "Confirmando pago de $1.00 USD...";
           try {
-            await actions.order.capture();
+            const detalles = await actions.order.capture();
+            const orderId = (detalles && detalles.id) || data.orderID || "";
 
             const res = await fetch("/api/confirmar-pago", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ orderID: data.orderID })
+              body: JSON.stringify({ orderID: orderId })
             });
             const info = await res.json();
 
