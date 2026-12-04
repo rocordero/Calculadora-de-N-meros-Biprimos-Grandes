@@ -1,6 +1,7 @@
 import gc
 import math
 import multiprocessing as mp
+import os
 import random
 import secrets
 import subprocess
@@ -41,6 +42,12 @@ DIGITOS_B_MIN = 30
 DIGITOS_B_MAX = 36
 DIGITOS_R_MIN = 30
 DIGITOS_R_MAX = 36
+MAX_WORKERS = int(os.environ.get("BIPRIMOS_WORKERS", "4"))
+
+
+def _num_workers_optimos():
+    cores = mp.cpu_count() or 1
+    return max(1, min(cores, MAX_WORKERS))
 
 
 def _borrar_sensibles(*objetos):
@@ -90,10 +97,10 @@ def elegir_objetivos_bits():
 
 def tiempo_espera_por_bits(min_bits):
     if min_bits <= 1300:
-        return 8.0
+        return 5.0
     if min_bits <= 1600:
-        return 12.0
-    return 18.0
+        return 8.0
+    return 11.0
 
 
 def generar_P_aleatorio(excluir_P=None):
@@ -308,8 +315,8 @@ def _worker_loop(
                         K_m = k_m + res_mpz[r_wheel]
                         F_m = (A_m * K_m + B_m) * K_m + C_m
                         if (
-                            F_m.bit_length() >= target_bits
-                            and (F_m & 1)
+                            (F_m & 1)
+                            and F_m.bit_length() >= target_bits
                             and gmpy2.is_prime(F_m, 20)
                         ):
                             if zona_actual.value == mi_zona:
@@ -331,8 +338,8 @@ def _worker_loop(
                         K = k_actual + r_wheel
                         F = (A * K + B) * K + C
                         if (
-                            F.bit_length() >= target_bits
-                            and (F & 1)
+                            (F & 1)
+                            and F.bit_length() >= target_bits
                             and es_probable_primo_cripto(F, k_rounds=21, rng=rng)
                         ):
                             if zona_actual.value == mi_zona:
@@ -415,7 +422,7 @@ def buscar_factor_paralelo(
     max_segundos=8.0,
     pool_ctx=None,
 ):
-    num_cores = mp.cpu_count() or 1
+    num_cores = _num_workers_optimos()
 
     pool_propio = pool_ctx is None
     if pool_propio:
@@ -436,6 +443,7 @@ def buscar_factor_paralelo(
     t_inicio = time.perf_counter()
     limite_total = t_inicio + max_segundos
     primo_encontrado = None
+    min_bits_req = max(1050, target_bits)
 
     try:
         while primo_encontrado is None:
@@ -447,7 +455,7 @@ def buscar_factor_paralelo(
             espera = max(0.01, min(0.1, restante))
             try:
                 zona_item, candidato = queue_resultado.get(timeout=espera)
-                if zona_item == mi_zona and bits_de(candidato) >= max(1050, target_bits):
+                if zona_item == mi_zona and candidato.bit_length() >= min_bits_req:
                     primo_encontrado = candidato
                     break
             except Empty:
@@ -474,7 +482,7 @@ def buscar_factor_con_reintento(
 ):
     min_bits = max(1050, min_bits)
     espera_base = tiempo_espera_por_bits(min_bits)
-    num_cores = mp.cpu_count() or 1
+    num_cores = _num_workers_optimos()
     pool_propio = pool_ctx is None
     if pool_propio:
         pool_ctx = _crear_pool_persistente(num_cores)
@@ -522,7 +530,7 @@ def buscar_factor_con_reintento(
             prohibidos,
             min_bits,
             etiqueta_fase,
-            max_segundos=max(espera_base * 1.5, 60.0),
+            max_segundos=max(espera_base * 2.0, 20.0),
             pool_ctx=pool_ctx,
         )
         _borrar_sensibles(prohibidos)
@@ -554,7 +562,7 @@ def ejecutar_calculo_biprimo():
     t_inicio = time.perf_counter()
     MIN_BITS_1, MIN_BITS_2 = elegir_objetivos_bits()
 
-    num_cores = mp.cpu_count() or 1
+    num_cores = _num_workers_optimos()
     pool_global = _crear_pool_persistente(num_cores)
 
     try:

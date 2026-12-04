@@ -1,4 +1,5 @@
 import os
+import time
 from flask import Flask, jsonify, send_from_directory
 from calculadora_biprimos import ejecutar_calculo_biprimo
 
@@ -17,12 +18,22 @@ def archivos_estaticos(archivo):
 
 @app.route("/api/generar", methods=["POST"])
 def api_generar():
+    inicio = time.perf_counter()
     F1, F2, NP, tiempo_calculo = ejecutar_calculo_biprimo()
+    elapsed = tiempo_calculo if tiempo_calculo is not None else (time.perf_counter() - inicio)
+
+    f1_str = str(F1).strip()
+    f2_str = str(F2).strip()
+    np_str = str(NP).strip()
+
     return jsonify({
-        "F1": str(F1),
-        "F2": str(F2),
-        "NP": str(NP),
-        "tiempo": f"{tiempo_calculo:.3f} s",
+        "F1": f1_str,
+        "F2": f2_str,
+        "NP": np_str,
+        "digitos_F1": len(f1_str),
+        "digitos_F2": len(f2_str),
+        "digitos_NP": len(np_str),
+        "tiempo": f"{elapsed:.3f} s",
     })
 
 

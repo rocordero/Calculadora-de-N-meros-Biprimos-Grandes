@@ -1,7 +1,9 @@
 __pycache__/
 *.py[cod]
+*$py.class
+.env
 *.egg-info/
-.pytest_cache/
+dist/
+build/
 .venv/
 venv/
-resultado_biprimo.txt
