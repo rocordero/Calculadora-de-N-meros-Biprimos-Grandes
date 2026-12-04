@@ -5,9 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calculadora de Biprimos</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .badge-teorema {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      font-size: 0.78rem;
+      color: #64748b;
+      opacity: 0.88;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
   <script src="https://www.paypal.com/sdk/js?client-id=ASLQd2fv63GrYABQKLjIfePULqmOv34StvMSv6iBkmEyPUGSgnG8TY4qAmHIMYwXteLeH5qnv1492w3f&currency=USD"></script>
 </head>
 <body>
+  <span class="badge-teorema">Teorema Polinomial de Cordero (1)</span>
+
   <main class="contenedor">
     <h1>Calculadora de Biprimos</h1>
     <div id="paypal-button-container"></div>
