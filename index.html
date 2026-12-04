@@ -5,17 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calculadora de Biprimos</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://www.paypal.com/sdk/js?client-id=ASLQ2fv63GrYABQKL&currency=USD"></script>
 </head>
 <body>
   <main class="contenedor">
     <h1>Calculadora de Biprimos</h1>
+    <div id="paypal-button-container"></div>
     <p>
       <a href="https://www.paypal.com/ncp/payment/Z56XCK4KA49S4" target="_blank" rel="noopener">
         Pagar $1.00 USD en PayPal para generar biprimos
       </a>
     </p>
     <p>
-      Tras completar el pago, ingresa el código de acceso correspondiente para generar los biprimos.<br />
+      Tras completar el pago, el código se ingresará automáticamente (o puedes ingresarlo manualmente) para generar los biprimos.<br />
       Si necesitas ayuda o soporte después de pagar, escribe a <strong>ronald.come@gmail.com</strong>.
     </p>
     <p>
@@ -34,7 +36,7 @@ Tiempo de cálculo: </pre>
     const salida = document.getElementById("salida");
     const codigoInput = document.getElementById("codigo-acceso");
 
-    btn.addEventListener("click", async () => {
+    async function ejecutarGeneracion() {
       btn.disabled = true;
       salida.textContent = "Validando código y calculando...";
       try {
@@ -65,7 +67,57 @@ Tiempo de cálculo: ${data.tiempo}`;
       } finally {
         btn.disabled = false;
       }
-    });
+    }
+
+    btn.addEventListener("click", ejecutarGeneracion);
+
+    if (window.paypal) {
+      paypal.Buttons({
+        createOrder: function (data, actions) {
+          return actions.order.create({
+            purchase_units: [{
+              description: "Acceso Calculadora de Biprimos",
+              amount: {
+                currency_code: "USD",
+                value: "1.00"
+              }
+            }]
+          });
+        },
+        onApprove: async function (data, actions) {
+          btn.disabled = true;
+          salida.textContent = "Confirmando pago de $1.00 USD...";
+          try {
+            await actions.order.capture();
+
+            const res = await fetch("/api/confirmar-pago", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ orderID: data.orderID })
+            });
+            const info = await res.json();
+
+            if (!res.ok || !info.codigo) {
+              salida.textContent = info.error || "No se pudo verificar el pago.";
+              btn.disabled = false;
+              return;
+            }
+
+            if (codigoInput) {
+              codigoInput.value = info.codigo;
+            }
+
+            await ejecutarGeneracion();
+          } catch (e) {
+            salida.textContent = "Error al verificar el pago con PayPal.";
+            btn.disabled = false;
+          }
+        },
+        onError: function () {
+          salida.textContent = "Ocurrió un error con PayPal.";
+        }
+      }).render("#paypal-button-container");
+    }
   </script>
 </body>
 </html>
